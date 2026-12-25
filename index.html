@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vendas Porsche</title>
+<meta name="description" content="Dashboard de vendas de carros Porsche nos Estados Unidos, com 100 registros de 2024 a 2027. Responde três perguntas de negócio: qual linha sustenta a receita, se a receita cresce e quanto já foi entregue. Filtros por modelo, estado, cidade, ano e forma de pagamento. Visual em amarelo, preto e branco. Também: painel de vendas, relatório de BI, sales dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&family=Saira+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131311);--ink:light-dark(#141412,#f3f2ec);--mut:light-dark(#5d5c55,#aeaca1);--line:light-dark(#dddcd4,#34332e);--gray:light-dark(#c9c8bf,#55534b);--red:light-dark(#c4161c,#ff6b66);--y:#f7c600;--k:#141412}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,.big{font-family:"Saira Semi Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,46px)}h2{font-size:clamp(26px,3vw,38px)}
+.band{padding:clamp(28px,4vw,56px) max(16px,calc((100% - 1200px)/2),4vw)}
+p{margin:0;max-width:66ch}.q{color:var(--mut);font-weight:500;margin-bottom:6px}
+button,select{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--y);color:var(--k);--ink:#141412;--mut:#4a3e00;--line:#cfa600;padding-bottom:clamp(24px,3vw,40px)}
+.fil{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;margin:22px 0 30px}
+.fil label{font-size:14px;font-weight:500}
+.fil select,.fil button{display:block;width:100%;height:46px;margin-top:3px;border:0;border-radius:4px;background:#fff;color:#141412;padding:0 10px;font-size:16px;color-scheme:light;text-overflow:ellipsis}
+.fil button{background:#141412;color:#fff;padding:0 18px;cursor:pointer;font-weight:600}.fil button:disabled{opacity:.35;cursor:default}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:start}
+.big{font-size:clamp(48px,6.2vw,76px);line-height:.95;white-space:nowrap}
+.kp{margin:26px 0 0;border-top:3px solid #141412}.kp div{display:flex;justify-content:space-between;align-items:baseline;padding:clamp(10px,1.4vw,18px) 0;border-bottom:1px solid var(--line)}
+.kp dt{font-size:16px;color:var(--mut)}.kp dd{margin:0;font:600 clamp(26px,3vw,36px)/1.2 "Saira Semi Condensed",sans-serif;white-space:nowrap}
+#r1{margin-top:18px}
+.r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6em;gap:12px;align-items:center;width:100%;min-height:44px;padding:4px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+button.r{cursor:pointer}button.r:hover b{text-decoration:underline}
+.r b{font-weight:600;line-height:1.2}.r i{display:block;height:20px;background:var(--ink);border-radius:0 4px 4px 0;min-width:2px;transition:width .3s}
+.r span{text-align:right;font-weight:500;white-space:nowrap}
+.cap{font-size:14px;color:var(--mut);margin-top:10px}
+@media(max-width:900px){.fil{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.fil{grid-template-columns:repeat(2,minmax(0,1fr))}.r{grid-template-columns:6.2em minmax(0,1fr) 5.6em;gap:8px;font-size:15px}}
+</style>
+<header class="band top">
+<h1>Vendas Porsche nos EUA</h1>
+<form class="fil" id="fil"><label>Modelo<select id="mod"></select></label><label>Estado<select id="est"></select></label><label>Cidade<select id="cid"></select></label><label>Ano da venda<select id="ano"></select></label><label>Pagamento<select id="pag"></select></label><button type="button" id="limpa">Limpar</button></form>
+<div class="hero"><div><p class="q">Receita, sem cancelamentos</p><div class="big" id="rec"></div>
+<dl class="kp"><div><dt>Vendas</dt><dd id="kv"></dd></div><div><dt>Ticket médio</dt><dd id="kt"></dd></div><div><dt>Cancelado</dt><dd id="kc"></dd></div></dl></div>
+<div><p class="q" id="q1"></p><h2 id="a1" aria-live="polite"></h2><div id="r1"></div><p class="cap" id="c1"></p></div></div>
+</header>
+
+<style>
+.cols{display:flex;gap:2px;height:300px;margin-top:44px;border-bottom:2px solid var(--ink)}
+.cols>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 clamp(1px,.5vw,7px)}
+.cols>div:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cols i{display:block;border-radius:4px 4px 0 0;background:var(--ink)}.cols i+i{border-radius:0;margin-top:2px}
+.cols i.f{background:var(--y)}
+.cols em{font:600 15px/1.3 Saira,sans-serif;text-align:center;white-space:nowrap;margin:0 -30px 3px}
+.ax{display:flex;gap:2px;font-size:13px;color:var(--mut)}.ax span{flex:1;text-align:center;padding-top:4px}
+.yrs{display:flex;gap:2px;margin-top:4px}.yrs div{border-top:1px solid var(--gray);padding:6px 4px 0 0;font-size:14px;color:var(--mut)}.yrs b{display:block;color:var(--ink);font:700 clamp(13px,2.4vw,26px)/1.15 "Saira Semi Condensed",sans-serif}
+.leg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin-top:16px}.leg span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:2px;background:var(--c);margin-right:7px;vertical-align:-1px}
+</style>
+<section class="band"><p class="q">A receita está crescendo?</p><h2 id="a2"></h2>
+<div class="leg"><span style="--c:var(--ink)">Vendas até hoje</span><span style="--c:var(--y)">Vendas com data futura na planilha</span></div>
+<div class="cols" id="r2"></div><div class="ax" id="x2"></div><div class="yrs" id="y2"></div>
+<p class="cap">Receita por trimestre, sem cancelamentos.</p></section>
+
+<style>
+.ent{border-top:1px solid var(--line)}
+.s{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6em;gap:12px;align-items:center;padding:7px 0}
+.s.t{padding:14px 0 18px;font-weight:600}.s>span{text-align:right;white-space:nowrap}
+.bar{display:flex;gap:2px;height:30px}.t .bar{height:60px}
+.bar i{display:grid;place-items:center;font:600 14px/1 Saira,sans-serif;overflow:hidden;background:var(--c);color:var(--t);border-radius:2px}.t .bar i{font-size:22px}
+@media(max-width:480px){.s{grid-template-columns:4.9em minmax(0,1fr) 5.8em;gap:8px;font-size:15px}}
+</style>
+<section class="band ent"><p class="q">Quanto da receita já foi entregue?</p><h2 id="a3"></h2>
+<div class="leg"><span style="--c:var(--ink)">Entregue</span><span style="--c:var(--y)">A caminho ou aguardando retirada</span><span style="--c:var(--gray)">Pendente</span></div>
+<div id="r3" style="margin-top:14px"></div>
+<p class="cap" id="c3"></p></section>
+
+<style>
+.fim{border-top:1px solid var(--line)}.fim ul{padding-left:1.1em;max-width:76ch;margin:12px 0 26px}.fim li{margin:7px 0}
+summary{cursor:pointer;font-weight:600;min-height:44px;padding:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#141412;color:#fff;border:1px solid #55534b;border-radius:4px;padding:8px 11px;font-size:14px;line-height:1.45;white-space:pre-line;max-width:260px}
+@media(max-width:700px){thead{display:none}tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0 2px 8em}td::before{content:attr(data-l);float:left;margin-left:-8em;color:var(--mut)}}
+</style>
+<section class="band fim"><h2>O que saber sobre os dados</h2><ul id="notas"></ul>
+<details><summary id="ts"></summary><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></details></section>
+<div id="tip" hidden></div>
+
+<script>
+{
+// colunas: id, data (AAAA-MM-DD; dia 00 = dia inválido na origem), data original se inválida, modelo, ano-modelo, preço, pagamento, cidade, UF, status
+const D=[
+[6, "2024-02-00", "2024-02-30", "718 Cayman", 2022, 79500, "Credit Card", "Boston", "MA", "Delivered"],
+[7, "2024-03-14", "", "911 Turbo S", 2024, 235000, "Wire Transfer", "Seattle", "WA", "Delivered"],
+[8, "2024-04-18", "", "Cayenne Coupe", 2023, 112750, "Financing", "Austin", "TX", "In Transit"],
+[9, "2024-04-00", "April 31st, 2024", "Macan S", 2021, 68900, "Cash", "Denver", "CO", "Pending"],
+[10, "2024-05-22", "", "Taycan 4S", 2024, 121000, "Bank Transfer", "Los Angeles", "CA", "Delivered"],
+[11, "2024-08-06", "", "Panamera 4", 2023, 104500, "Credit Card", "Miami", "FL", "Cancelled"],
+[12, "2024-07-11", "", "911 Carrera S", 2020, 96300, "Lease", "New York", "NY", "Delivered"],
+[13, "2024-07-00", "2024/15/07", "Cayenne E-Hybrid", 2022, 89750, "Wire Transfer", "San Diego", "CA", "Pending Approval"],
+[14, "2024-08-19", "", "718 Boxster", 2021, 73500, "Debit Card", "Chicago", "IL", "Shipped"],
+[15, "2024-09-02", "", "Macan GTS", 2024, 95000, "Financing", "Phoenix", "AZ", "In Transit"],
+[16, "2024-09-17", "", "Taycan Turbo", 2023, 153200.5, "ACH Payment", "Dallas", "TX", "Delivered"],
+[17, "2024-10-00", "2024-10-40", "911 GT3", 2024, 241000, "Wire Transfer", "Las Vegas", "NV", "Pending"],
+[18, "2024-05-11", "", "Panamera Turbo S", 2022, 132000, "Cash", "San Jose", "CA", "Delivered"],
+[19, "2024-12-12", "", "Cayenne Turbo GT", 2024, 188000, "Crypto Payment", "Houston", "TX", "Awaiting Delivery"],
+[20, "2024-12-25", "", "911 Carrera Cabriolet", 2023, 127800, "Credit Card", "Atlanta", "GA", "Delivered"],
+[21, "2025-01-06", "", "Macan", 2021, 58900, "Bank Transfer", "Orlando", "FL", "Pending"],
+[22, "2025-01-00", "01/32/2025", "718 Spyder RS", 2024, 164000, "Financing", "Portland", "OR", "In Transit"],
+[23, "2025-02-14", "", "Taycan Cross Turismo", 2023, 118500, "Wire Transfer", "Charlotte", "NC", "Delivered"],
+[24, "2025-02-00", "February 29th, 2025", "Cayenne S", 2022, 91300, "Credit Card", "Nashville", "TN", "Pending"],
+[25, "2025-03-21", "", "911 Targa 4S", 2024, 158750, "Lease", "Minneapolis", "MN", "Delivered"],
+[26, "2025-03-28", "", "Panamera", 2020, 72000, "Bank Transfer", "Philadelphia", "PA", "Cancelled"],
+[27, "2025-04-09", "", "Macan Electric", 2025, 86500, "Wire Transfer", "San Antonio", "TX", "Delivered"],
+[28, "2025-04-00", "2025/04/31", "911 Dakar", 2024, 270000, "Cash", "Salt Lake City", "UT", "Awaiting Pickup"],
+[29, "2025-05-12", "", "Taycan GTS", 2023, 139000, "Financing", "Raleigh", "NC", "In Transit"],
+[30, "2025-06-18", "", "Cayenne", 2021, 76800, "Credit Card", "Detroit", "MI", "Delivered"],
+[31, "2025-06-00", "06/31/2025", "718 Cayman GT4 RS", 2024, 173600, "Wire Transfer", "Columbus", "OH", "Pending"],
+[32, "2025-07-07", "", "911 Carrera GTS", 2022, 119900, "Cash", "Indianapolis", "IN", "Delivered"],
+[33, "2025-07-22", "", "Panamera 4 E-Hybrid", 2023, 109250, "Lease", "Fort Worth", "TX", "In Transit"],
+[34, "2025-08-14", "", "Macan T", 2022, 82000, "Wire Transfer", "Jacksonville", "FL", "Delivered"],
+[35, "2025-09-01", "", "Taycan Turbo S", 2025, 214000, "Crypto Payment", "San Diego", "CA", "Pending Review"],
+[36, "2025-09-00", "2025-09-31", "911 Carrera", 2024, 124500, "Credit Card", "Tampa", "FL", "Delivered"],
+[37, "2025-09-18", "", "Cayenne S", 2023, 98200, "Bank Transfer", "Sacramento", "CA", "Pending"],
+[38, "2025-10-04", "", "Macan", 2022, 67500, "Financing", "Cleveland", "OH", "Delivered"],
+[39, "2025-10-12", "", "Taycan", 2025, 116900, "Wire Transfer", "Milwaukee", "WI", "In Transit"],
+[40, "2025-10-29", "", "Panamera 4S", 2024, 112000, "Cash", "Kansas City", "MO", "Delivered"],
+[41, "2025-02-11", "", "718 Boxster", 2021, 74000, "Debit Card", "Omaha", "NE", "Cancelled"],
+[42, "2025-11-16", "", "911 Turbo", 2024, 198300, "Wire Transfer", "Albuquerque", "NM", "Awaiting Delivery"],
+[43, "2025-11-00", "2025/18/11", "Cayenne Coupe", 2023, 103750, "Wire Transfer", "Tucson", "AZ", "Pending Approval"],
+[44, "2025-11-00", "November 31st, 2025", "Macan GTS", 2024, 93600, "Financing", "Fresno", "CA", "Shipped"],
+[45, "2025-12-07", "", "Taycan 4S", 2025, 129000, "ACH Payment", "Virginia Beach", "VA", "In Transit"],
+[46, "2025-12-22", "", "Panamera Turbo", 2022, 136000, "Credit Card", "Colorado Springs", "CO", "Delivered"],
+[47, "2025-12-00", "2025-12-40", "911 GT3 RS", 2024, 286500, "Wire Transfer", "Arlington", "TX", "Pending"],
+[48, "2026-01-08", "", "Cayenne E-Hybrid", 2023, 92800, "Lease", "Bakersfield", "CA", "Delivered"],
+[49, "2026-01-15", "", "Macan T", 2022, 72400, "Cash", "Mesa", "AZ", "Awaiting Pickup"],
+[50, "2026-01-28", "", "Taycan Turbo", 2025, 158500, "Crypto Payment", "Atlanta", "GA", "Delivered"],
+[51, "2026-02-03", "", "718 Cayman", 2021, 69900, "Bank Transfer", "Long Beach", "CA", "Pending"],
+[52, "2026-02-00", "February 30th, 2026", "911 Targa 4", 2024, 141250, "Financing", "Oakland", "CA", "In Transit"],
+[53, "2026-02-19", "", "Panamera", 2020, 71500, "Wire Transfer", "Tulsa", "OK", "Delivered"],
+[54, "2026-02-25", "", "Cayenne Turbo", 2023, 146800, "Credit Card", "Wichita", "KS", "Pending"],
+[55, "2026-03-01", "", "Macan Electric", 2025, 89700, "Lease", "New Orleans", "LA", "Delivered"],
+[56, "2026-03-14", "", "911 Carrera S", 2022, 104600, "Bank Transfer", "Honolulu", "HI", "Cancelled"],
+[57, "2026-03-00", "03/32/2026", "Taycan GTS", 2024, 142000, "Wire Transfer", "Anaheim", "CA", "Delivered"],
+[58, "2026-04-08", "", "Cayenne", 2021, 78400, "Cash", "Henderson", "NV", "Awaiting Review"],
+[59, "2026-04-00", "April 31st, 2026", "718 Spyder RS", 2025, 169000, "Financing", "Lexington", "KY", "In Transit"],
+[60, "2026-04-21", "", "911 Dakar", 2024, 268900, "Credit Card", "Riverside", "CA", "Delivered"],
+[61, "2026-04-29", "", "Panamera 4", 2023, 101300, "Wire Transfer", "Corpus Christi", "TX", "Pending"],
+[62, "2026-05-05", "", "Macan S", 2021, 66750, "Cash", "St. Louis", "MO", "Delivered"],
+[63, "2026-05-14", "", "Taycan Cross Turismo", 2024, 127900, "Lease", "Pittsburgh", "PA", "In Transit"],
+[64, "2026-05-23", "", "Cayenne Turbo GT", 2025, 200000, "Wire Transfer", "Cincinnati", "OH", "Delivered"],
+[65, "2026-06-02", "", "911 Carrera Cabriolet", 2023, 132000, "Crypto Payment", "Anchorage", "AK", "Pending Review"],
+[66, "2026-06-15", "", "718 Cayman GT4 RS", 2024, 176400, "Credit Card", "Plano", "TX", "Delivered"],
+[67, "2026-06-00", "2026-06-31", "Panamera 4 E-Hybrid", 2022, 108500, "Bank Transfer", "Newark", "NJ", "Cancelled"],
+[68, "2026-07-07", "", "Macan", 2021, 59000, "Financing", "Greensboro", "NC", "Awaiting Delivery"],
+[69, "2026-07-20", "", "Taycan Turbo S", 2025, 218000, "Wire Transfer", "Lincoln", "NE", "Pending"],
+[70, "2026-07-00", "2026-07-35", "Cayenne S", 2024, 99950, "Debit Card", "Jersey City", "NJ", "Delivered"],
+[71, "2026-04-08", "", "911 Carrera GTS", 2024, 121750, "Credit Card", "Chandler", "AZ", "Delivered"],
+[72, "2026-08-18", "", "718 Boxster GTS", 2023, 91500, "Lease", "Reno", "NV", "Shipped"],
+[73, "2026-08-31", "", "Panamera Turbo S", 2022, 134000, "Wire Transfer", "Buffalo", "NY", "In Transit"],
+[74, "2026-09-09", "", "Macan GTS", 2024, 96800, "ACH Payment", "Durham", "NC", "Delivered"],
+[75, "2026-09-17", "", "Taycan 4S", 2025, 131600, "Wire Transfer", "Laredo", "TX", "Pending Approval"],
+[76, "2026-09-28", "", "Cayenne E-Hybrid", 2023, 94300, "Cash", "Madison", "WI", "Delivered"],
+[77, "2026-10-06", "", "911 Turbo S", 2025, 242000, "Crypto Payment", "Lubbock", "TX", "Awaiting Pickup"],
+[78, "2026-10-16", "", "718 Cayman S", 2022, 82750, "Credit Card", "Toledo", "OH", "Cancelled"],
+[79, "2026-10-29", "", "Macan Electric", 2026, 91300, "Wire Transfer", "Irvine", "CA", "Delivered"],
+[80, "2026-11-03", "", "Panamera", 2021, 79900, "Financing", "Garland", "TX", "Pending"],
+[81, "2026-11-00", "11/31/2026", "Cayenne Coupe", 2024, 111000, "Bank Transfer", "Irving", "TX", "In Transit"],
+[82, "2026-12-11", "", "911 Targa 4S", 2023, 156500, "Cash", "Chesapeake", "VA", "Delivered"],
+[83, "2026-12-24", "", "Taycan", 2025, 119900, "Lease", "Scottsdale", "AZ", "Pending"],
+[84, "2026-12-00", "2026-12-38", "Macan T", 2022, 73200, "Wire Transfer", "Norfolk", "VA", "Delivered"],
+[85, "2026-12-28", "", "911 GT3", 2024, 224000, "Wire Transfer", "Boise", "ID", "Awaiting Delivery"],
+[86, "2027-01-15", "", "911 Carrera", 2024, 126900, "Credit Card", "Orlando", "FL", "Delivered"],
+[87, "2027-01-29", "", "Cayenne", 2023, 84500, "Bank Transfer", "San Jose", "CA", "Pending"],
+[88, "2027-02-11", "", "Macan S", 2022, 69800, "Financing", "Tampa", "FL", "Delivered"],
+[89, "2027-02-00", "February 30th, 2027", "Taycan 4S", 2025, 132700, "Wire Transfer", "Denver", "CO", "In Transit"],
+[90, "2027-03-05", "", "Panamera", 2021, 81000, "Cash", "Austin", "TX", "Delivered"],
+[91, "2027-03-18", "", "718 Cayman", 2023, 78900, "Debit Card", "Seattle", "WA", "Cancelled"],
+[92, "2027-04-02", "", "911 Turbo S", 2026, 249300, "Wire Transfer", "Boston", "MA", "Awaiting Delivery"],
+[93, "2027-04-00", "2027/15/04", "Cayenne Coupe", 2024, 108750, "Wire Transfer", "Phoenix", "AZ", "Pending Approval"],
+[94, "2027-04-00", "April 31st, 2027", "Macan Electric", 2026, 92600, "Financing", "Chicago", "IL", "Shipped"],
+[95, "2027-05-12", "", "Taycan Turbo", 2025, 164000, "ACH Payment", "Dallas", "TX", "In Transit"],
+[96, "2027-05-27", "", "Panamera 4S", 2024, 119000, "Credit Card", "San Francisco", "CA", "Delivered"],
+[97, "2027-06-00", "2027-06-40", "911 GT3", 2026, 232500, "Wire Transfer", "Las Vegas", "NV", "Pending"],
+[98, "2027-06-18", "", "Cayenne E-Hybrid", 2023, 96800, "Lease", "Charlotte", "NC", "Delivered"],
+[99, "2027-07-03", "", "Macan T", 2022, 74400, "Cash", "Mesa", "AZ", "Awaiting Pickup"],
+[100, "2027-07-22", "", "Taycan GTS", 2025, 148500, "Crypto Payment", "Atlanta", "GA", "Delivered"],
+[101, "2027-08-08", "", "718 Boxster", 2021, 71900, "Bank Transfer", "Long Beach", "CA", "Pending"],
+[102, "2027-08-00", "August 32nd, 2027", "911 Targa 4", 2024, 143250, "Financing", "Oakland", "CA", "In Transit"],
+[103, "2027-09-19", "", "Panamera Turbo", 2020, 137500, "Wire Transfer", "Tulsa", "OK", "Delivered"],
+[104, "2027-09-25", "", "Cayenne Turbo GT", 2025, 204800, "Credit Card", "Wichita", "KS", "Pending"],
+[105, "2027-10-01", "", "911 Dakar", 2024, 271700, "Lease", "New Orleans", "LA", "Delivered"]
+].map(([id,d,raw,m,my,p,pg,c,u,s])=>({id,d,raw,m,my,p,pg,c,u,s,l:m.split(' ')[0],y:d.slice(0,4)}));
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const nf=(n,k)=>n.toLocaleString('pt-BR',{minimumFractionDigits:k,maximumFractionDigits:k});
+const mo=n=>n>=1e6?`US$\u00a0${nf(n/1e6,1)}\u00a0mi`:n>=1e3?`US$\u00a0${nf(n/1e3,0)}\u00a0mil`:`US$ ${nf(n,0)}`;
+const pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',sum=a=>a.reduce((t,r)=>t+r.p,0),pl=n=>n+(n===1?' venda':' vendas');
+const uniq=a=>[...new Set(a)].sort((x,y)=>x.localeCompare(y,'pt',{numeric:true}));
+const PG={'Wire Transfer':'Transferência (wire)','Credit Card':'Cartão de crédito','Financing':'Financiamento','Cash':'Dinheiro','Bank Transfer':'Transferência bancária','Lease':'Leasing','Crypto Payment':'Cripto','Debit Card':'Cartão de débito','ACH Payment':'ACH'};
+const ST={'Delivered':['Entregue',0],'In Transit':['Em trânsito',1],'Shipped':['Enviado',1],'Awaiting Delivery':['Aguardando entrega',1],'Awaiting Pickup':['Aguardando retirada',1],'Pending':['Pendente',2],'Pending Approval':['Aprovação pendente',2],'Pending Review':['Revisão pendente',2],'Awaiting Review':['Aguardando revisão',2],'Cancelled':['Cancelado',3]};
+const t0=new Date(),hoje=`${t0.getFullYear()}-${String(t0.getMonth()+1).padStart(2,'0')}-${String(t0.getDate()).padStart(2,'0')}`;
+const fut=r=>r.d.endsWith('00')?r.d.slice(0,7)>hoje.slice(0,7):r.d>hoje;
+let f={mod:'',est:'',cid:'',ano:'',pag:''};
+const test={mod:(r,v)=>v[0]==='l'?r.l===v.slice(2):r.m===v.slice(2),est:(r,v)=>r.u===v,cid:(r,v)=>r.c===v,ano:(r,v)=>r.y===v,pag:(r,v)=>r.pg===v};
+const linhas=uniq(D.map(r=>r.l));
+const opt=(id,all,a,n=x=>x)=>{$(id).innerHTML=`<option value="">${all}</option>`+a.map(x=>`<option value="${E(x)}">${E(n(x))}</option>`).join('');$(id).value=f[id]};
+function opts(){
+ $('mod').innerHTML='<option value="">Todos</option>'+linhas.map(l=>`<optgroup label="${E(l)}"><option value="l:${E(l)}">${E(l)}: linha toda</option>${uniq(D.filter(r=>r.l===l).map(r=>r.m)).map(m=>`<option value="m:${E(m)}">${E(m)}</option>`).join('')}</optgroup>`).join('');$('mod').value=f.mod;
+ const cs=uniq(D.filter(r=>!f.est||r.u===f.est).map(r=>r.c));if(!cs.includes(f.cid))f.cid='';
+ opt('est','Todos',uniq(D.map(r=>r.u)));opt('cid','Todas',cs);opt('ano','Todos',uniq(D.map(r=>r.y)));opt('pag','Todos',uniq(D.map(r=>r.pg)),x=>PG[x]||x)}
+const group=(a,k)=>{const o={};a.forEach(r=>(o[r[k]]??=[]).push(r));return Object.entries(o).map(([n,v])=>({n,v,p:sum(v)})).sort((x,y)=>y.p-x.p)};
+function draw(){
+ opts();
+ const all=D.filter(r=>Object.keys(f).every(k=>!f[k]||test[k](r,f[k]))),v=all.filter(r=>ST[r.s][1]<3),can=all.filter(r=>ST[r.s][1]===3),T=sum(v),N=v.length;
+ $('limpa').disabled=!Object.values(f).some(Boolean);
+ $('rec').textContent=mo(T);$('kv').textContent=N;$('kt').textContent=N?mo(T/N):'–';$('kc').textContent=can.length?mo(sum(can)):'–';
+ // 1. linha ou modelo
+ const drill=!!f.mod,g=group(v,drill?'m':'l'),a=g[0];
+ $('q1').textContent=drill?'Qual modelo sustenta a receita?':'Qual linha sustenta a receita?';
+ $('a1').textContent=!a?'Nenhuma venda neste recorte':g.length===1?`Só ${a.n} neste recorte: ${pl(a.v.length)}`:`${a.n} traz ${pc(a.p,T)} da receita com ${pc(a.v.length,N)} das vendas`;
+ $('r1').innerHTML=g.map(x=>{const t=E(`${x.n}\n${mo(x.p)} (${pc(x.p,T)} da receita)\n${pl(x.v.length)} (${pc(x.v.length,N)})\nTicket médio ${mo(x.p/x.v.length)}`),tag=drill?'div':'button';
+  return `<${tag} class="r" ${drill?'tabindex="0"':`type="button" data-l="${E(x.n)}"`} data-t="${t}"><b>${E(x.n)}</b><div><i style="width:${x.p/a.p*100}%"></i></div><span>${mo(x.p)}</span></${tag}>`}).join('');
+ $('c1').textContent=!a||drill?'':'Clique em uma linha para abrir os modelos dela.';
+ // 2. trimestres
+ const ys=f.ano?[f.ano]:uniq(D.map(r=>r.y)),Q=[];
+ ys.forEach(y=>{for(let q=1;q<5;q++){const w=v.filter(r=>r.y===y&&Math.ceil(+r.d.slice(5,7)/3)===q);Q.push({y,q,w,p:sum(w),fp:sum(w.filter(fut))})}});
+ const mx=Math.max(...Q.map(q=>q.p),1);
+ $('r2').innerHTML=Q.map(q=>`<div tabindex="0" data-t="${E(`${q.q}º tri de ${q.y}\n${mo(q.p)}\n${pl(q.w.length)}${q.fp?`\n${mo(q.fp)} com data futura`:''}`)}">${q.p===mx?`<em>${mo(q.p)}</em>`:''}${q.fp?`<i class="f" style="height:${q.fp/mx*88}%"></i>`:''}${q.p-q.fp>0?`<i style="height:${(q.p-q.fp)/mx*88}%"></i>`:''}</div>`).join('');
+ $('x2').innerHTML=Q.map(q=>`<span>T${q.q}</span>`).join('');
+ const Y=ys.map(y=>{const w=v.filter(r=>r.y===y);return{y,p:sum(w),n:w.length,f:w.some(fut)}});
+ $('y2').innerHTML=Y.map(y=>`<div style="flex:1">${y.y}<b>${mo(y.p)}</b>${pl(y.n)}</div>`).join('');
+ const past=Y.filter(y=>+y.y<=t0.getFullYear()&&y.p),A=past.at(-2),B=past.at(-1);
+ $('a2').textContent=!N?'Nenhuma venda neste recorte':ys.length===1||!A?`${Y.filter(y=>y.p).map(y=>`${y.y} soma ${mo(y.p)} em ${pl(y.n)}`)[0]}`:
+  `${B.p>=A.p?'Sim':'Não'}: ${B.y} soma ${mo(B.p)}, ${pc(Math.abs(B.p-A.p),A.p)} ${B.p>=A.p?'acima':'abaixo'} de ${A.y}`;
+ // 3. entrega
+ const C=[['--ink','--bg'],['--y','--k'],['--gray','--ink']],LB=['Entregue','A caminho ou aguardando retirada','Pendente'];
+ const seg=(n,w,c)=>{const t=sum(w);return `<div class="s ${c}"><b>${E(n)}</b><div class="bar">${LB.map((l,i)=>{const x=w.filter(r=>ST[r.s][1]===i),p=sum(x);return p?`<i tabindex="0" style="flex:${p} 0 0;--c:var(${C[i][0]});--t:var(${C[i][1]})" data-t="${E(`${n}: ${l}\n${mo(p)} (${pc(p,t)})\n${pl(x.length)}`)}">${p/t>=.12?pc(p,t):''}</i>`:''}).join('')}</div><span>${mo(t)}</span></div>`};
+ const de=v.filter(r=>ST[r.s][1]===0),dp=sum(de);
+ $('a3').textContent=!N?'Nenhuma venda neste recorte':dp===T?'Tudo entregue neste recorte':`${pc(dp,T)}: faltam entregar ${mo(T-dp)} em ${pl(N-de.length)}`;
+ $('r3').innerHTML=N?seg('Total',v,'t')+(g.length>1?g.map(x=>seg(x.n,x.v,'')).join(''):''):'';
+ const cg=group(can,'l').sort((x,y)=>y.v.length-x.v.length);
+ $('c3').textContent=can.length?`Fora do gráfico: ${can.length} ${can.length>1?'cancelamentos':'cancelamento'} (${cg.map(x=>`${x.n}: ${x.v.length}`).join(', ')}), ${mo(sum(can))}.`:'Nenhum cancelamento neste recorte.';
+ // tabela
+ const H=['Venda','Data','Modelo','Ano-modelo','Preço','Local','Pagamento','Status'];
+ $('ts').textContent=`Ver os ${all.length} registros do recorte`;$('th').innerHTML=H.map(h=>`<th>${h}</th>`).join('');
+ $('tb').innerHTML=all.map(r=>'<tr>'+[r.id,r.raw?`${r.raw} (inválida)`:r.d.split('-').reverse().join('/'),r.m,r.my,'US$ '+nf(r.p,0),`${r.c}, ${r.u}`,PG[r.pg]||r.pg,ST[r.s][0]].map((x,i)=>`<td data-l="${H[i]}">${E(x)}</td>`).join('')+'</tr>').join('')}
+const inv=D.filter(r=>r.raw),F=D.filter(fut),fe=F.filter(r=>r.s==='Delivered').length;
+$('notas').innerHTML=[
+ `Receita e ticket médio excluem as ${D.filter(r=>r.s==='Cancelled').length} vendas canceladas. Os outros status entram, mesmo sem entrega.`,
+ `${inv.length} registros estão com a data INVALID na planilha, como 30/02/2024. O ano e o mês foram lidos do texto original, então eles entram nos filtros e no gráfico por trimestre. O dia continua sem valor.`,
+ F.length?`${F.length} registros têm data de venda posterior a hoje, e ${fe} deles já constam como entregues. Estão em amarelo no gráfico por trimestre e entram nos totais.`:'',
+ `As vendas 11, 18, 41 e 71 parecem ter dia e mês trocados, porque a data foge da sequência das vendas vizinhas. Ficaram como estão na planilha, o que pode deslocar o trimestre delas, mas não o ano.`,
+ `São só ${D.length} registros. Em recortes pequenos, uma única venda muda bastante os percentuais.`].filter(Boolean).map(x=>`<li>${x}</li>`).join('');
+$('fil').addEventListener('change',e=>{f[e.target.id]=e.target.value;draw()});
+$('fil').addEventListener('submit',e=>e.preventDefault());
+$('limpa').addEventListener('click',()=>{for(const k in f)f[k]='';draw()});
+$('r1').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){f.mod='l:'+b.dataset.l;tip.hidden=true;draw();$('mod').focus({preventScroll:true})}});
+const tip=$('tip');
+const show=(el,x,y)=>{tip.textContent=el.dataset.t;tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(x+14,innerWidth-w-8))+'px';tip.style.top=(y-h-12<8?y+18:y-h-12)+'px'};
+addEventListener('pointermove',e=>{const el=e.target.closest?.('[data-t]');el?show(el,e.clientX,e.clientY):tip.hidden=true});
+addEventListener('pointerdown',e=>{const el=e.target.closest?.('[data-t]');if(el)show(el,e.clientX,e.clientY)});
+addEventListener('focusin',e=>{if(e.target.dataset?.t&&e.target.matches(':focus-visible')){const b=e.target.getBoundingClientRect();show(e.target,b.left,b.top)}else tip.hidden=true});
+addEventListener('scroll',()=>tip.hidden=true,{passive:true});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({f}));
+const start=d=>{if(d?.f)for(const k in f)if(typeof d.f[k]==='string')f[k]=d.f[k];draw()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
